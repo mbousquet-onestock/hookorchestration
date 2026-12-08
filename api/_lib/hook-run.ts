@@ -14,7 +14,7 @@ export type HookResult = {
   logged: Promise<number | null>;
 };
 
-const LOGGED_HEADERS = ['onestock-hook-name', 'onestock-signature', 'content-type', 'user-agent', 'x-forwarded-for'];
+const LOGGED_HEADERS = ['x-hook-url', 'onestock-hook-name', 'onestock-signature', 'content-type', 'user-agent', 'x-forwarded-for'];
 
 export async function runHook(t: Tenant, rawBody: string, headers: Headers, source: HookCall['source'], payload: unknown): Promise<HookResult> {
   const start = performance.now();

@@ -1,6 +1,6 @@
 // Local server for the Vercel functions in /api (Vite proxies /api here in development).
 // Every file of api/ (except api/_lib) is a route: api/calls.ts → /api/calls, exporting GET / POST / PUT / PATCH / DELETE.
-// Rewrites of vercel.json reproduced here: /v1/sourcing_candidates → /api/hook.
+// Rewrites of vercel.json reproduced here (calls of the sourcing hook → /api/hook).
 // Reads .env.local then .env (DATABASE_URL, CREDENTIALS_KEY, …; see .env.example).
 import { createServer } from 'node:http';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -18,7 +18,10 @@ const routes = readdirSync('api').filter((f) => f.endsWith('.ts')).map((f) => f.
 
 createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://localhost:${PORT}`);
-  const name = url.pathname === '/v1/sourcing_candidates' ? 'hook' : url.pathname.replace(/^\/api\//, '').replace(/\/$/, '');
+  // Rewrites of vercel.json: OneStock header or a path containing "sourcing_candidates" → the hook.
+  const toHook = !url.pathname.startsWith('/api/') && (!!req.headers['onestock-hook-name'] || url.pathname.includes('sourcing_candidates'));
+  if (toHook) url.searchParams.set('hook_path', url.pathname.replace(/^\//, ''));
+  const name = toHook ? 'hook' : url.pathname.replace(/^\/api\//, '').replace(/\/$/, '');
   if (!routes.includes(name)) {
     res.writeHead(404).end();
     return;

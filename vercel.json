@@ -1,6 +1,8 @@
 {
   "rewrites": [
-    { "source": "/v1/sourcing_candidates", "destination": "/api/hook" },
+    { "source": "/:path*", "has": [{ "type": "header", "key": "onestock-hook-name" }], "destination": "/api/hook?hook_path=:path*" },
+    { "source": "/:path*/sourcing_candidates", "destination": "/api/hook?hook_path=:path*/sourcing_candidates" },
+    { "source": "/:path*/sourcing_candidates/:rest*", "destination": "/api/hook?hook_path=:path*/sourcing_candidates/:rest*" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
   "functions": {

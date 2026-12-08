@@ -224,7 +224,7 @@ export const CallsTab: React.FC<{ context: HostContext }> = ({ context }) => {
                   <React.Fragment key={c.id}>
                     <tr className={`clickable ${selected === c.id ? 'selected' : ''}`} onClick={() => setSelected(selected === c.id ? null : c.id)}>
                       <td>{dateTime(new Date(c.created_at))}{c.source === 'test' && <> <OsBadge text={t('Test')} color="purple" secondary /></>}</td>
-                      {allEnvs && <td><OsBadge text={c.env} color={c.env === 'prod' ? 'orange' : 'grey'} secondary /></td>}
+                      {allEnvs && <td><OsBadge text={c.env} color={c.env === 'prod' ? 'orange' : 'grey'} secondary />{c.site_id === '_unknown' && <> <OsBadge text={t('Unknown site')} color="red" secondary /></>}</td>}
                       <td className="os-label-m">{c.order_id ?? '—'}</td>
                       <td>{c.hook_name ?? '—'}</td>
                       <td><OutcomeBadge outcome={c.outcome} /></td>

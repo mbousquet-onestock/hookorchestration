@@ -30,6 +30,7 @@ export type SignatureCheck = 'valid' | 'invalid' | 'expired' | 'missing' | 'not_
 export interface HookCallSummary {
   id: number;
   env: string;
+  site_id: string;
   created_at: string;
   source: 'onestock' | 'test';
   hook_name: string | null;

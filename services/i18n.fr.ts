@@ -153,4 +153,5 @@ export const fr: Record<string, string> = {
   'Show the calls of every environment': 'Afficher les appels de tous les environnements',
   'The Calls tab then lists the calls of the site in every environment (prod, qualif…), with an Environment column. Saved in this browser.':
     'L’onglet Appels liste alors les appels du site dans tous les environnements (prod, qualif…), avec une colonne Environnement. Enregistré dans ce navigateur.',
+  'Unknown site': 'Site inconnu',
 };

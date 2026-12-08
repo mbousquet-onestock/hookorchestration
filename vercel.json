@@ -1,0 +1,11 @@
+{
+  "rewrites": [
+    { "source": "/v1/sourcing_candidates", "destination": "/api/hook" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ],
+  "functions": {
+    "api/hook.ts": { "maxDuration": 10 },
+    "api/catalog.ts": { "maxDuration": 60 },
+    "api/cron.ts": { "maxDuration": 60 }
+  }
+}

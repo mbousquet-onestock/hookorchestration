@@ -12,8 +12,9 @@ Première stratégie : **premier point de stock disponible**.
 
 | | |
 |---|---|
-| Hook URL (prod) | `https://<déploiement>/v1/sourcing_candidates?env=prod` |
-| Test URL (hors prod) | `https://<déploiement>/v1/sourcing_candidates?env=qualif` |
+| Hook URL (prod) | `https://<déploiement>/prod` |
+| Test URL (hors prod) | `https://<déploiement>/qualif` |
+| Chemin | OneStock ajoute `/v1/sourcing_candidates` à l'URL saisie (constaté sur un appel réel) ; l'environnement est donc le premier segment du chemin. Les anciennes formes (`?env=`) restent acceptées |
 | Site | lu dans le payload (`context.site_id` ou `site_id`), sinon `?site_id=` |
 | Signature | `Onestock-Signature: t=…,h0=…[,h1,h2]` = HMAC-SHA256 hex de `"<t>.<corps brut>"` avec la clé de hachage du hook ; vérifiée dès qu'un secret est enregistré pour le site ; horodatage de plus de 6 h refusé |
 | Réponse | `{ "sourcing_candidates": [ … ] }` : le candidat retenu, tel que reçu ; `[]` → OneStock passe à la règle suivante |

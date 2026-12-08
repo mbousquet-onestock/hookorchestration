@@ -100,7 +100,9 @@ export const HookTab: React.FC<{ context: HostContext; onSaved: () => void }> = 
 
   if (!cfg || !hook) return error ? <OsAlert color="red">{error}</OsAlert> : <OsLoading text={t('Loading the configuration')} />;
 
-  const base = `${window.location.origin}/v1/sourcing_candidates`;
+  // OneStock appends /v1/sourcing_candidates to the configured URL: the environment goes in the path.
+  const base = window.location.origin;
+  const testEnv = context.env === 'prod' ? 'qualif' : context.env;
   const set = (patch: Partial<HookSettings>) => setHook({ ...hook, ...patch });
 
   return (
@@ -114,9 +116,9 @@ export const HookTab: React.FC<{ context: HostContext; onSaved: () => void }> = 
         <p className="os-body-m" style={{ margin: 0 }}>
           {t('Declare these URLs on the assignation rule (Assignation rulesets → rule → Hook URL / Test URL). The Test URL is used automatically outside production.')}
         </p>
-        <CopyField label={t('Hook URL (production)')} value={`${base}?env=prod`} />
-        <CopyField label={t('Test URL ({env})', { env: context.env === 'prod' ? 'qualif' : context.env })} value={`${base}?env=${context.env === 'prod' ? 'qualif' : context.env}`}
-          hint={t('The site is read from the payload (context.site_id).')} />
+        <CopyField label={t('Hook URL (production)')} value={`${base}/prod`} />
+        <CopyField label={t('Test URL ({env})', { env: testEnv })} value={`${base}/${testEnv}`}
+          hint={t('OneStock appends /v1/sourcing_candidates to these URLs. The site is read from the payload (context.site_id).')} />
       </section>
 
       <section className="os-card os-col" style={{ gap: 16 }}>

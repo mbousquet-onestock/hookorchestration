@@ -86,7 +86,8 @@ export const fr: Record<string, string> = {
   'Declare these URLs on the assignation rule (Assignation rulesets → rule → Hook URL / Test URL). The Test URL is used automatically outside production.': 'Déclarez ces URL sur la règle d’assignation (Règles d’assignation → règle → Hook URL / Test URL). La Test URL est utilisée automatiquement hors production.',
   'Hook URL (production)': 'Hook URL (production)',
   'Test URL ({env})': 'Test URL ({env})',
-  'The site is read from the payload (context.site_id).': 'Le site est lu dans le payload (context.site_id).',
+  'OneStock appends /v1/sourcing_candidates to these URLs. The site is read from the payload (context.site_id).':
+    'OneStock ajoute /v1/sourcing_candidates à ces URL. Le site est lu dans le payload (context.site_id).',
   'Secret saved: signature checked': 'Secret enregistré : signature vérifiée',
   'No secret: signature not checked': 'Aucun secret : signature non vérifiée',
   'Without a secret, anyone who knows the URL can call the hook. Save the hash key selected on the rule (Hooks Secret manager) before going to production.': 'Sans secret, toute personne qui connaît l’URL peut appeler le hook. Enregistrez la clé de hachage choisie sur la règle (Hooks Secret manager) avant la mise en production.',

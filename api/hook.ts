@@ -1,10 +1,10 @@
 // POST …/sourcing_candidates (rewritten to /api/hook by vercel.json) → Sourcing Extensibility hook called by OneStock.
 //
 // URL to declare on the assignation rule (Assignation rulesets → rule → Hook URL / Test URL):
-//   https://<deployment>/v1/sourcing_candidates?env=prod      (Hook URL, production)
-//   https://<deployment>/v1/sourcing_candidates?env=qualif    (Test URL, used outside production)
-// The documentation does not say whether OneStock calls this URL as is or appends "/v1/sourcing_candidates" to it, so
-// every form is accepted: the path is free as long as it ends with "sourcing_candidates" (or the request carries the
+//   https://<deployment>/prod      (Hook URL, production)
+//   https://<deployment>/qualif    (Test URL, used outside production)
+// OneStock appends "/v1/sourcing_candidates" to the configured URL (seen on a real call: …?env=prod became
+// …?env=prod/v1/sourcing_candidates), so the environment goes in the path. Older forms are still accepted: the path is free as long as it ends with "sourcing_candidates" (or the request carries the
 // Onestock-Hook-Name header), and the environment is read from ?env= (what follows a "/" appended to it is ignored),
 // otherwise from the first segment of the path (https://<deployment>/qualif → /qualif/v1/sourcing_candidates),
 // otherwise prod.
@@ -46,7 +46,9 @@ export const POST = async (req: Request): Promise<Response> => {
   const start = performance.now();
   const url = new URL(req.url);
   const headers = new Headers(req.headers);
-  headers.set('x-hook-url', `${calledPath(url)}${[...url.searchParams].filter(([k]) => k !== 'hook_path').length ? `?${new URLSearchParams([...url.searchParams].filter(([k]) => k !== 'hook_path'))}` : ''}`);
+  // URL called by OneStock, without the parameters added by the Vercel rewrites.
+  const own = [...url.searchParams].filter(([k]) => !['hook_path', 'path', 'rest', 'onestock-hook-name'].includes(k));
+  headers.set('x-hook-url', `${calledPath(url)}${own.length ? `?${new URLSearchParams(own)}` : ''}`);
   let raw = '';
   try {
     raw = await req.text();

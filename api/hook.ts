@@ -13,6 +13,10 @@ import { contextOf } from './_lib/sourcing.js';
 
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
+/** Opened in a browser: says that the hook is up and that OneStock calls it with POST. */
+export const GET = async (): Promise<Response> =>
+  json({ ok: true, hook: 'sourcing_candidates', message: 'Sourcing hook is up. OneStock calls this URL with POST (see the Configuration tab of the extension).' });
+
 export const POST = async (req: Request): Promise<Response> => {
   try {
     const url = new URL(req.url);

@@ -5,7 +5,7 @@ import { api } from './api';
 import type { HostContext } from './context';
 import { LANG } from './i18n';
 
-export type CallFilters = { outcome?: string; source?: string; q?: string };
+export type CallFilters = { outcome?: string; source?: string; q?: string; envs?: 'all' };
 
 export const site = (ctx: HostContext) => ({
   config: () => api<SiteConfig>(ctx, 'config'),
@@ -14,8 +14,8 @@ export const site = (ctx: HostContext) => ({
   /** Traced calls of the sourcing hook (api/calls.ts). */
   calls: (f: CallFilters, before?: number) =>
     api<{ calls: HookCallSummary[]; next: number | null }>(ctx, 'calls', { query: { resource: 'list', ...f, before } }),
-  call: (id: number) => api<{ call: HookCallDetail }>(ctx, 'calls', { query: { resource: 'detail', id } }).then((r) => r.call),
-  stats: (hours: number) => api<{ stats: HookStats }>(ctx, 'calls', { query: { resource: 'stats', hours } }).then((r) => r.stats),
+  call: (id: number, envs?: 'all') => api<{ call: HookCallDetail }>(ctx, 'calls', { query: { resource: 'detail', id, envs } }).then((r) => r.call),
+  stats: (hours: number, envs?: 'all') => api<{ stats: HookStats }>(ctx, 'calls', { query: { resource: 'stats', hours, envs } }).then((r) => r.stats),
   testHook: (payload: unknown, hookName?: string) => api<HookTestResult>(ctx, 'calls', { method: 'POST', query: { resource: 'test' }, body: { payload, hookName } }),
   clearCalls: () => api<{ deleted: number }>(ctx, 'calls', { method: 'DELETE' }),
   /** OneStock catalogue (api/catalog.ts). */

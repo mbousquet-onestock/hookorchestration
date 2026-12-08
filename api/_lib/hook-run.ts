@@ -27,21 +27,24 @@ export async function runHook(t: Tenant, rawBody: string, headers: Headers, sour
   let error: string | undefined;
   let body: Record<string, unknown>;
 
-  let cfg: Awaited<ReturnType<typeof hookConfig>>;
+  // Configuration unavailable (database down or too slow): the strategy is not run and the default error behaviour
+  // applies (fail open: the candidates received are returned unchanged, which grants nothing to an unsigned caller).
+  let cfg: Awaited<ReturnType<typeof hookConfig>> | null = null;
   try {
     cfg = await hookConfig(t);
   } catch (e) {
-    console.error(e);
-    cfg = { settings: DEFAULT_HOOK_SETTINGS, secret: null };
-    error = 'Configuration unavailable, default settings used';
+    error = `Configuration unavailable: ${(e as Error).message}`;
   }
+  const onError = cfg?.settings.onError ?? DEFAULT_HOOK_SETTINGS.onError;
   const failMode = () => {
-    outcome = cfg.settings.onError === 'open' ? 'fail_open' : 'fail_closed';
-    return { sourcing_candidates: cfg.settings.onError === 'open' ? received : [] };
+    outcome = onError === 'open' ? 'fail_open' : 'fail_closed';
+    return { sourcing_candidates: onError === 'open' ? received : [] };
   };
 
-  if (source === 'onestock') signature = checkSignature(headers.get('onestock-signature'), rawBody, cfg.secret);
-  if (signature === 'invalid' || signature === 'missing' || signature === 'expired') {
+  if (cfg && source === 'onestock') signature = checkSignature(headers.get('onestock-signature'), rawBody, cfg.secret);
+  if (!cfg) {
+    body = failMode();
+  } else if (signature === 'invalid' || signature === 'missing' || signature === 'expired') {
     status = 401;
     outcome = 'rejected';
     error = `Signature ${signature}`;

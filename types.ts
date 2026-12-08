@@ -29,6 +29,7 @@ export type SignatureCheck = 'valid' | 'invalid' | 'expired' | 'missing' | 'not_
 /** Traced call of the hook (GET /api/calls?resource=list). */
 export interface HookCallSummary {
   id: number;
+  env: string;
   created_at: string;
   source: 'onestock' | 'test';
   hook_name: string | null;

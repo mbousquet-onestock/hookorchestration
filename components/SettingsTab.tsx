@@ -8,7 +8,8 @@ import type { SiteConfig } from '../types';
 import type { HostContext } from '../services/context';
 import { site } from '../services/site';
 import { ApiError, getAdminKey, setAdminKey } from '../services/api';
-import { OsAlert, OsBadge, OsButton, OsField } from './os';
+import { OsAlert, OsBadge, OsButton, OsField, OsSwitch } from './os';
+import { setShowAllEnvs, showAllEnvs } from '../services/prefs';
 import { dateTime, t } from '../services/i18n';
 
 export const SettingsTab: React.FC<{
@@ -27,6 +28,7 @@ export const SettingsTab: React.FC<{
   const [apiUser, setApiUser] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [allEnvs, setAllEnvs] = useState(showAllEnvs());
 
   const load = async () => {
     if (!context) return;
@@ -127,6 +129,13 @@ export const SettingsTab: React.FC<{
         )}
       </section>
 
+      <section className="os-card os-col" style={{ gap: 16 }}>
+        <h3 className="os-title-s" style={{ margin: 0 }}>{t('Calls display')}</h3>
+        <OsSwitch checked={allEnvs} onChange={(v) => { setAllEnvs(v); setShowAllEnvs(v); }} label={t('Show the calls of every environment')} />
+        <p className="os-hint" style={{ margin: 0 }}>
+          {t('The Calls tab then lists the calls of the site in every environment (prod, qualif…), with an Environment column. Saved in this browser.')}
+        </p>
+      </section>
     </div>
   );
 };

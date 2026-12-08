@@ -4,18 +4,21 @@
 // GET    /api/calls?resource=stats&hours=24                           → { stats }               (volume, errors, durations)
 // POST   /api/calls?resource=test   { payload }                       → runs the hook on a payload (no signature, traced as "test")
 // DELETE /api/calls                                                   → deletes the traced calls of the site (settings key)
+// GET with envs=all: calls of the site in every environment (setting "Show the calls of every environment").
 import { ready } from './_lib/db.js';
 import { runHook } from './_lib/hook-run.js';
 import { body, handle, HttpError, json, requireAdmin, tenantOf } from './_lib/http.js';
 
 const resource = (req: Request) => new URL(req.url).searchParams.get('resource') || '';
 const OUTCOMES = ['selected', 'no_match', 'no_candidate', 'fail_open', 'fail_closed', 'rejected', 'invalid_request'];
-const SUMMARY = 'id, created_at, source, hook_name, order_id, ruleset_id, rule_index, http_status, outcome, signature, duration_ms, candidates_in, candidates_out, selected_endpoint, error';
+const SUMMARY = 'id, env, created_at, source, hook_name, order_id, ruleset_id, rule_index, http_status, outcome, signature, duration_ms, candidates_in, candidates_out, selected_endpoint, error';
 
 export const GET = handle(async (req) => {
   const t = tenantOf(req);
   const p = new URL(req.url).searchParams;
   const db = await ready();
+  // Environment filter: the current one, or every environment of the site with envs=all.
+  const envFilter = p.get('envs') === 'all' ? db`true` : db`env = ${t.env}`;
   switch (resource(req)) {
     case 'list': {
       const outcomes = (p.get('outcome') || '').split(',').filter(Boolean);
@@ -29,7 +32,7 @@ export const GET = handle(async (req) => {
       const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
       const rows = await db`
         select ${db.unsafe(SUMMARY)} from hook_calls
-        where env = ${t.env} and site_id = ${t.siteId}
+        where ${envFilter} and site_id = ${t.siteId}
           ${outcomes.length ? db`and outcome in ${db(outcomes)}` : db``}
           ${source ? db`and source = ${source}` : db``}
           ${q ? db`and (order_id ilike ${like} or selected_endpoint ilike ${like} or hook_name ilike ${like} or ruleset_id ilike ${like})` : db``}
@@ -43,7 +46,7 @@ export const GET = handle(async (req) => {
       if (!/^\d{1,18}$/.test(id)) throw new HttpError(400, 'Invalid id');
       const rows = await db`
         select ${db.unsafe(SUMMARY)}, request_headers, request_body, response_body, decision
-        from hook_calls where env = ${t.env} and site_id = ${t.siteId} and id = ${id}`;
+        from hook_calls where ${envFilter} and site_id = ${t.siteId} and id = ${id}`;
       if (!rows.length) throw new HttpError(404, 'Call not found');
       return json({ call: { ...rows[0], id: Number(rows[0].id) } });
     }
@@ -62,7 +65,7 @@ export const GET = handle(async (req) => {
           coalesce(max(duration_ms), 0)::float as max_ms,
           max(created_at) as last_at
         from hook_calls
-        where env = ${t.env} and site_id = ${t.siteId} and created_at > now() - make_interval(hours => ${hours})`;
+        where ${envFilter} and site_id = ${t.siteId} and created_at > now() - make_interval(hours => ${hours})`;
       return json({ stats: { hours, ...rows[0] } });
     }
   }

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { HookCallDetail, HookCallSummary, HookOutcome, HookStats } from '../types';
 import type { HostContext } from '../services/context';
 import { CallFilters, site } from '../services/site';
+import { showAllEnvs } from '../services/prefs';
 import { dateTime, num, t } from '../services/i18n';
 import { OsAlert, OsBadge, OsButton, OsField, OsLoading, OsSwitch } from './os';
 import { DecisionTable, Duration, fmtMs, JsonBlock, OUTCOME_IDS, OutcomeBadge, outcomeLabel, SignatureBadge } from './hook-ui';
@@ -35,18 +36,18 @@ const Kpis: React.FC<{ s: HookStats }> = ({ s }) => {
   );
 };
 
-const Detail: React.FC<{ context: HostContext; id: number; onClose: () => void }> = ({ context, id, onClose }) => {
+const Detail: React.FC<{ context: HostContext; id: number; envs?: 'all'; onClose: () => void }> = ({ context, id, envs, onClose }) => {
   const [call, setCall] = useState<HookCallDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     setCall(null);
     setError(null);
-    site(context).call(id).then((c) => alive && setCall(c), (e: Error) => alive && setError(e.message));
+    site(context).call(id, envs).then((c) => alive && setCall(c), (e: Error) => alive && setError(e.message));
     return () => {
       alive = false;
     };
-  }, [context, id]);
+  }, [context, id, envs]);
 
   return (
     <section className="os-card os-col" style={{ gap: 16 }}>
@@ -60,6 +61,7 @@ const Detail: React.FC<{ context: HostContext; id: number; onClose: () => void }
         <>
           <dl className="os-kv">
             <dt>{t('Date')}</dt><dd>{dateTime(new Date(call.created_at))}</dd>
+            <dt>{t('Environment')}</dt><dd>{call.env}</dd>
             <dt>{t('Source')}</dt><dd>{call.source === 'test' ? t('Test from the extension') : 'OneStock'}</dd>
             <dt>{t('Outcome')}</dt><dd><OutcomeBadge outcome={call.outcome} /> <span className="t-secondary">HTTP {call.http_status}</span></dd>
             <dt>{t('Duration')}</dt><dd><Duration ms={call.duration_ms} /> <span className="os-hint">{t('processing time in the extension, without the network')}</span></dd>
@@ -93,7 +95,9 @@ export const CallsTab: React.FC<{ context: HostContext }> = ({ context }) => {
   const [calls, setCalls] = useState<HookCallSummary[] | null>(null);
   const [next, setNext] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [filters, setFilters] = useState<CallFilters>({});
+  const allEnvs = showAllEnvs();
+  const envs = allEnvs ? ('all' as const) : undefined;
+  const [filters, setFilters] = useState<CallFilters>({ envs });
   const [search, setSearch] = useState('');
   const [auto, setAuto] = useState(true);
   const [selected, setSelected] = useState<number | null>(null);
@@ -103,7 +107,7 @@ export const CallsTab: React.FC<{ context: HostContext }> = ({ context }) => {
 
   const load = useCallback(async () => {
     try {
-      const [s, list] = await Promise.all([site(context).stats(hours), site(context).calls(filters)]);
+      const [s, list] = await Promise.all([site(context).stats(hours, envs), site(context).calls(filters)]);
       setStats(s);
       if (extended.current) {
         // Keeps the older pages already loaded: the newest page replaces the head of the list.
@@ -117,6 +121,7 @@ export const CallsTab: React.FC<{ context: HostContext }> = ({ context }) => {
     } catch (e) {
       setError((e as Error).message);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [context, hours, filters]);
 
   useEffect(() => {
@@ -145,6 +150,7 @@ export const CallsTab: React.FC<{ context: HostContext }> = ({ context }) => {
     }
   };
 
+  const cols = allEnvs ? 9 : 8;
   const applySearch = () => setFilters((f) => ({ ...f, q: search.trim() || undefined }));
 
   return (
@@ -153,7 +159,10 @@ export const CallsTab: React.FC<{ context: HostContext }> = ({ context }) => {
 
       <section className="os-card os-col" style={{ gap: 16 }}>
         <div className="os-row" style={{ justifyContent: 'space-between' }}>
-          <h2 className="os-title-m" style={{ margin: 0 }}>{t('Hook activity')}</h2>
+          <div className="os-row">
+            <h2 className="os-title-m" style={{ margin: 0 }}>{t('Hook activity')}</h2>
+            <OsBadge text={allEnvs ? t('All environments') : t('Environment: {env}', { env: context.env })} color={allEnvs ? 'blue' : 'grey'} secondary />
+          </div>
           <div className="os-row">
             <select className="os-input" style={{ width: 200 }} aria-label={t('Period')} value={hours} onChange={(e) => setHours(Number(e.target.value))}>
               {PERIODS.map((p) => <option key={p.hours} value={p.hours}>{t(p.label)}</option>)}
@@ -200,6 +209,7 @@ export const CallsTab: React.FC<{ context: HostContext }> = ({ context }) => {
               <thead>
                 <tr>
                   <th>{t('Date')}</th>
+                  {allEnvs && <th>{t('Environment')}</th>}
                   <th>{t('Order')}</th>
                   <th>{t('Hook')}</th>
                   <th>{t('Outcome')}</th>
@@ -214,6 +224,7 @@ export const CallsTab: React.FC<{ context: HostContext }> = ({ context }) => {
                   <React.Fragment key={c.id}>
                     <tr className={`clickable ${selected === c.id ? 'selected' : ''}`} onClick={() => setSelected(selected === c.id ? null : c.id)}>
                       <td>{dateTime(new Date(c.created_at))}{c.source === 'test' && <> <OsBadge text={t('Test')} color="purple" secondary /></>}</td>
+                      {allEnvs && <td><OsBadge text={c.env} color={c.env === 'prod' ? 'orange' : 'grey'} secondary /></td>}
                       <td className="os-label-m">{c.order_id ?? '—'}</td>
                       <td>{c.hook_name ?? '—'}</td>
                       <td><OutcomeBadge outcome={c.outcome} /></td>
@@ -223,11 +234,11 @@ export const CallsTab: React.FC<{ context: HostContext }> = ({ context }) => {
                       <td><SignatureBadge value={c.signature} /></td>
                     </tr>
                     {selected === c.id && (
-                      <tr className="detail"><td colSpan={8}><Detail context={context} id={c.id} onClose={() => setSelected(null)} /></td></tr>
+                      <tr className="detail"><td colSpan={cols}><Detail context={context} id={c.id} envs={envs} onClose={() => setSelected(null)} /></td></tr>
                     )}
                   </React.Fragment>
                 ))}
-                {!calls.length && <tr><td colSpan={8} className="os-empty">{t('No call yet. Declare the hook URL on an assignation rule, or run a test from the Configuration tab.')}</td></tr>}
+                {!calls.length && <tr><td colSpan={cols} className="os-empty">{t('No call yet. Declare the hook URL on an assignation rule, or run a test from the Configuration tab.')}</td></tr>}
               </tbody>
             </table>
           </div>
